@@ -123,7 +123,7 @@ async def get_homepage_cmss():
             "id": str(s.id),
             "name": s.name,
             "description": s.short_description,
-            "icon": sanitize_icon_url(s.thumbnail_url or s.icon),
+            "icon": s.icon or "",
             "iconUrl": sanitize_icon_url(s.thumbnail_url or s.icon),
             "order": s.display_order,
         }
@@ -133,7 +133,7 @@ async def get_homepage_cmss():
             "id": str(p.id),
             "name": p.name,
             "description": p.short_description,
-            "icon": sanitize_icon_url(p.product_thumbnail or p.product_logo),
+            "icon": p.icon or "",
             "iconUrl": sanitize_icon_url(p.product_thumbnail or p.product_logo),
             "order": p.display_order,
         }
