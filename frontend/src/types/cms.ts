@@ -47,6 +47,10 @@ export interface Product {
   code?: string;
   abbr?: string;
   release_date?: string;
+  todays_price?: number | null;
+  regular_price?: number | null;
+  offer_price?: number | null;
+  currency?: string | null;
   created_at: string;
   updated_at: string;
 }

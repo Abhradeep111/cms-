@@ -14,6 +14,15 @@ import { FormTextarea } from '@/components/forms/FormTextarea';
 import { FormSelect } from '@/components/forms/FormSelect';
 import { FormSwitch } from '@/components/forms/FormSwitch';
 
+const optionalPriceField = z.preprocess(
+  (val) => (val === '' || val === null || val === undefined ? null : Number(val)),
+  z
+    .number({ message: 'Must be a valid number' })
+    .min(0, 'Price cannot be negative')
+    .nullable()
+    .optional()
+);
+
 const schema = z.object({
   name: z.string().min(1, 'Product name is required'),
   slug: z.string().min(1, 'Slug is required'),
@@ -30,6 +39,10 @@ const schema = z.object({
   seo_description: z.string().optional(),
   code: z.string().optional(),
   abbr: z.string().optional(),
+  todays_price: optionalPriceField,
+  regular_price: optionalPriceField,
+  offer_price: optionalPriceField,
+  currency: z.string().max(10, 'Max 10 characters').optional(),
   features: z.array(z.object({ value: z.string() })).optional(),
   benefits: z.array(z.object({ value: z.string() })).optional(),
 });
@@ -59,6 +72,10 @@ export default function NewProductPage() {
       seo_description: '',
       code: '',
       abbr: '',
+      todays_price: null,
+      regular_price: null,
+      offer_price: null,
+      currency: 'INR',
       features: [{ value: '' }],
       benefits: [{ value: '' }],
     },
@@ -207,6 +224,46 @@ export default function NewProductPage() {
               placeholder="e.g., /module/mesh"
               error={errors.product_url?.message}
               {...register('product_url')}
+            />
+          </div>
+        </div>
+
+        {/* Pricing */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-4">
+          <h2 className="text-sm font-semibold text-slate-900 pb-2 border-b border-slate-100">Pricing (Optional)</h2>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <FormInput
+              label="Today's Price"
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="e.g., 4999"
+              error={errors.todays_price?.message}
+              {...register('todays_price')}
+            />
+            <FormInput
+              label="Regular Price"
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="e.g., 7999"
+              error={errors.regular_price?.message}
+              {...register('regular_price')}
+            />
+            <FormInput
+              label="Offer Price"
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="e.g., 3999"
+              error={errors.offer_price?.message}
+              {...register('offer_price')}
+            />
+            <FormInput
+              label="Currency"
+              placeholder="e.g., INR"
+              error={errors.currency?.message}
+              {...register('currency')}
             />
           </div>
         </div>
