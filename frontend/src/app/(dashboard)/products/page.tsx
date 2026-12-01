@@ -58,8 +58,8 @@ export default function ProductsPage() {
       setProducts(res.items);
       setTotal(res.total);
       setTotalPages(res.total_pages);
-    } catch {
-      error('Failed to load products');
+    } catch (err) {
+      error(err instanceof Error ? err.message : 'Failed to load products');
     } finally {
       setLoading(false);
     }
