@@ -23,6 +23,10 @@ class ProductBase(BaseModel):
     code: Optional[str] = None
     abbr: Optional[str] = None
     release_date: Optional[str] = None
+    todays_price: Optional[float] = Field(default=None, ge=0)
+    regular_price: Optional[float] = Field(default=None, ge=0)
+    offer_price: Optional[float] = Field(default=None, ge=0)
+    currency: Optional[str] = Field(default="INR", max_length=10)
 
 
 class ProductCreate(ProductBase):
@@ -48,6 +52,10 @@ class ProductUpdate(BaseModel):
     code: Optional[str] = None
     abbr: Optional[str] = None
     release_date: Optional[str] = None
+    todays_price: Optional[float] = Field(default=None, ge=0)
+    regular_price: Optional[float] = Field(default=None, ge=0)
+    offer_price: Optional[float] = Field(default=None, ge=0)
+    currency: Optional[str] = Field(default="INR", max_length=10)
 
 
 class ProductStatusUpdate(BaseModel):

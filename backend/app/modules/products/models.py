@@ -27,6 +27,12 @@ class Product(Document):
     abbr: Optional[str] = None
     release_date: Optional[str] = None  # e.g., "Live", "Q3 2026"
 
+    # Optional pricing fields
+    todays_price: Optional[float] = Field(default=None, ge=0)
+    regular_price: Optional[float] = Field(default=None, ge=0)
+    offer_price: Optional[float] = Field(default=None, ge=0)
+    currency: Optional[str] = "INR"
+
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 

@@ -154,6 +154,10 @@ async def get_homepage_cmss():
             "iconUrl": sanitize_icon_url(p.product_thumbnail or p.product_logo),
             "link": p.product_url or f"/module/{p.slug}",
             "order": p.display_order,
+            "todays_price": p.todays_price,
+            "regular_price": p.regular_price,
+            "offer_price": p.offer_price,
+            "currency": p.currency or "INR",
         }
         for p in products
     ]

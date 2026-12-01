@@ -75,3 +75,73 @@ async def test_unauthorized_product_creation(client: AsyncClient):
         json={"name": "Hacker Product", "short_description": "Should fail"},
     )
     assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_product_pricing_create_update_and_public_serialization(
+    client: AsyncClient, auth_headers: dict
+):
+    # Create with pricing
+    create_res = await client.post(
+        "/api/v1/admin/products",
+        json={
+            "name": "Priced Enterprise Suite",
+            "short_description": "Suite with pricing fields",
+            "status": "published",
+            "todays_price": 4999.0,
+            "regular_price": 7999.0,
+            "offer_price": 3999.0,
+            "currency": "INR",
+        },
+        headers=auth_headers,
+    )
+    assert create_res.status_code == 201
+    created = create_res.json()
+    product_id = created["id"]
+    slug = created["slug"]
+    assert created["todays_price"] == 4999.0
+    assert created["regular_price"] == 7999.0
+    assert created["offer_price"] == 3999.0
+    assert created["currency"] == "INR"
+
+    # Public product endpoint includes pricing
+    pub_res = await client.get(f"/api/v1/public/products/{slug}")
+    assert pub_res.status_code == 200
+    assert pub_res.json()["offer_price"] == 3999.0
+
+    # Homepage compat endpoint includes pricing in productModules
+    compat_res = await client.get("/platform/api/v1/homepage-cmss")
+    assert compat_res.status_code == 200
+    modules = compat_res.json()["productModules"]
+    matched = next((m for m in modules if m["id"] == product_id), None)
+    assert matched is not None
+    assert matched["todays_price"] == 4999.0
+    assert matched["regular_price"] == 7999.0
+    assert matched["offer_price"] == 3999.0
+    assert matched["currency"] == "INR"
+
+    # Update pricing
+    update_res = await client.put(
+        f"/api/v1/admin/products/{product_id}",
+        json={"todays_price": 4499.0, "currency": "USD"},
+        headers=auth_headers,
+    )
+    assert update_res.status_code == 200
+    assert update_res.json()["todays_price"] == 4499.0
+    assert update_res.json()["currency"] == "USD"
+
+    # Reject negative pricing
+    bad_res = await client.post(
+        "/api/v1/admin/products",
+        json={
+            "name": "Negative Price Product",
+            "short_description": "Should fail validation",
+            "todays_price": -10,
+        },
+        headers=auth_headers,
+    )
+    assert bad_res.status_code == 422
+
+    # Cleanup
+    del_res = await client.delete(f"/api/v1/admin/products/{product_id}", headers=auth_headers)
+    assert del_res.status_code == 200

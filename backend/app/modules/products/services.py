@@ -1,12 +1,17 @@
+import logging
 import math
 from datetime import datetime, timezone
 from typing import List, Optional, Tuple
+
+from pydantic import ValidationError
 
 from app.core.exceptions import NotFoundException
 from app.modules.products.models import Product
 from app.modules.products.schemas import ProductCreate, ProductResponse, ProductUpdate
 from app.modules.revisions.services import RevisionService
 from app.utils.slug import slugify
+
+logger = logging.getLogger("corpxcloud_cms")
 
 
 class ProductService:
@@ -59,6 +64,10 @@ class ProductService:
             code=data.code or unique_slug,
             abbr=data.abbr or data.name[:4].upper(),
             release_date=data.release_date or "Live",
+            todays_price=data.todays_price,
+            regular_price=data.regular_price,
+            offer_price=data.offer_price,
+            currency=data.currency or "INR",
         )
         await product.insert()
 
@@ -170,8 +179,21 @@ class ProductService:
 
     @staticmethod
     async def list_public_products() -> List[Product]:
-        """Fetch all published products for public landing page."""
-        return await Product.find(Product.status == "published").sort("display_order").to_list()
+        """Fetch all published products for public landing page, skipping malformed legacy docs."""
+        collection = Product.get_motor_collection()
+        cursor = collection.find({"status": "published"}).sort("display_order", 1)
+        raw_docs = await cursor.to_list(length=None)
+        products: List[Product] = []
+        for doc in raw_docs:
+            try:
+                products.append(Product.model_validate(doc))
+            except ValidationError as exc:
+                logger.warning(
+                    "Skipping invalid product document %s: %s",
+                    doc.get("_id"),
+                    exc.errors(),
+                )
+        return products
 
     @staticmethod
     async def reorder_products(items: List[dict], user_email: Optional[str] = None) -> bool:
@@ -205,6 +227,10 @@ class ProductService:
             code=product.code,
             abbr=product.abbr,
             release_date=product.release_date,
+            todays_price=product.todays_price,
+            regular_price=product.regular_price,
+            offer_price=product.offer_price,
+            currency=product.currency or "INR",
             created_at=product.created_at,
             updated_at=product.updated_at,
         )
