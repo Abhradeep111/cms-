@@ -169,18 +169,33 @@ class ProductService:
                 {"slug": {"$regex": search, "$options": "i"}},
             ]
 
-        total = await Product.find(query).count()
-        total_pages = math.ceil(total / page_size) if total > 0 else 1
         skip = (page - 1) * page_size
-        items = (
-            await Product.find(query).sort("display_order").skip(skip).limit(page_size).to_list()
-        )
+        items: List[Product] = []
+        total = 0
+        cursor = Product.get_pymongo_collection().find(query).sort("display_order", 1)
+
+        async for doc in cursor:
+            try:
+                product = Product.model_validate(doc)
+            except ValidationError as exc:
+                logger.warning(
+                    "Skipping invalid product document %s: %s",
+                    doc.get("_id"),
+                    exc.errors(),
+                )
+                continue
+
+            if skip <= total < skip + page_size:
+                items.append(product)
+            total += 1
+
+        total_pages = math.ceil(total / page_size) if total > 0 else 1
         return items, total, total_pages
 
     @staticmethod
     async def list_public_products() -> List[Product]:
         """Fetch all published products for public landing page, skipping malformed legacy docs."""
-        collection = Product.get_motor_collection()
+        collection = Product.get_pymongo_collection()
         cursor = collection.find({"status": "published"}).sort("display_order", 1)
         raw_docs = await cursor.to_list(length=None)
         products: List[Product] = []

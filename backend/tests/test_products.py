@@ -1,6 +1,8 @@
 import pytest
 from httpx import AsyncClient
 
+from app.modules.products.models import Product
+
 
 @pytest.mark.asyncio
 async def test_list_admin_products(client: AsyncClient, auth_headers: dict):
@@ -9,6 +11,29 @@ async def test_list_admin_products(client: AsyncClient, auth_headers: dict):
     data = response.json()
     assert "items" in data
     assert data["total"] >= 1
+
+
+@pytest.mark.asyncio
+async def test_admin_product_list_skips_invalid_legacy_documents(
+    client: AsyncClient, auth_headers: dict
+):
+    collection = Product.get_pymongo_collection()
+    existing = await client.get("/api/v1/admin/products", headers=auth_headers)
+    assert existing.status_code == 200
+    expected_total = existing.json()["total"]
+
+    invalid = await collection.insert_one(
+        {"status": "draft", "display_order": -1}
+    )
+    try:
+        response = await client.get("/api/v1/admin/products", headers=auth_headers)
+    finally:
+        await collection.delete_one({"_id": invalid.inserted_id})
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == expected_total
+    assert len(data["items"]) > 0
 
 
 @pytest.mark.asyncio
